@@ -86,6 +86,11 @@ class OllamaClient:
         # loads the model into VRAM. Default 10 minutes per chat call;
         # override with OLLAMA_TIMEOUT (seconds).
         self.timeout = timeout or float(os.environ.get("OLLAMA_TIMEOUT", "600"))
+        # Bound every reply: with stream=False the client waits for the
+        # whole generation, so an uncapped ramble on a slow device can
+        # outlast any timeout. 1024 tokens is plenty for a tool call or a
+        # short final answer; override with OLLAMA_NUM_PREDICT.
+        self.num_predict = int(os.environ.get("OLLAMA_NUM_PREDICT", "1024"))
 
     def chat(self, messages: list[dict]) -> str:
         # Ollama is local: no proxy, direct connection to localhost.
@@ -96,7 +101,7 @@ class OllamaClient:
                     "model": self.model,
                     "messages": messages,
                     "stream": False,
-                    "options": {"temperature": 0.2},
+                    "options": {"temperature": 0.2, "num_predict": self.num_predict},
                 },
             )
         resp.raise_for_status()
