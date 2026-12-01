@@ -91,6 +91,10 @@ class OllamaClient:
         # outlast any timeout. 1024 tokens is plenty for a tool call or a
         # short final answer; override with OLLAMA_NUM_PREDICT.
         self.num_predict = int(os.environ.get("OLLAMA_NUM_PREDICT", "1024"))
+        # Small context: the agent's prompts are short, and a 4096-token
+        # KV cache eats VRAM that could hold model layers instead.
+        # Override with OLLAMA_NUM_CTX.
+        self.num_ctx = int(os.environ.get("OLLAMA_NUM_CTX", "2048"))
 
     def chat(self, messages: list[dict]) -> str:
         # Ollama is local: no proxy, direct connection to localhost.
@@ -101,7 +105,11 @@ class OllamaClient:
                     "model": self.model,
                     "messages": messages,
                     "stream": False,
-                    "options": {"temperature": 0.2, "num_predict": self.num_predict},
+                    # qwen3 is a thinking model: without this it spends
+                    # most of every reply on a long internal monologue.
+                    # The agent needs short tool calls, not deliberation.
+                    "think": False,
+                    "options": {"temperature": 0.2, "num_predict": self.num_predict, "num_ctx": self.num_ctx},
                 },
             )
         resp.raise_for_status()
