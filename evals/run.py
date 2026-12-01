@@ -156,9 +156,24 @@ def main(argv: list[str] | None = None) -> int:
     async def _live() -> list[dict]:
         out = []
         async with MCPToolSession() as session:
-            for item in items:
-                agent = ResearchAgent(llm, session, guardrails, output_dir)
-                result = await agent.run(item["question"])
+            for i, item in enumerate(items, start=1):
+                print(f"[{i}/{len(items)}] {item['id']} ...", flush=True)
+                try:
+                    agent = ResearchAgent(llm, session, guardrails, output_dir)
+                    result = await agent.run(item["question"])
+                except Exception as exc:  # noqa: BLE001 - one bad item must not kill the run
+                    print(f"  FAILED: {type(exc).__name__}: {exc}", flush=True)
+                    out.append({
+                        "id": item["id"],
+                        "question": item["question"],
+                        "facts_found": 0,
+                        "facts_total": len(item["expected_facts"]),
+                        "missing": list(item["expected_facts"]),
+                        "citations": False,
+                        "steps": 0,
+                        "success": False,
+                    })
+                    continue
                 brief_text = ""
                 if result.brief_path and Path(result.brief_path).exists():
                     brief_text = Path(result.brief_path).read_text(

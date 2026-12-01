@@ -76,13 +76,16 @@ class OllamaClient:
         self,
         model: str | None = None,
         base_url: str | None = None,
-        timeout: float = 180.0,
+        timeout: float | None = None,
     ) -> None:
         self.model = model or os.environ.get("OLLAMA_MODEL", "qwen3:4b")
         self.base_url = (base_url or os.environ.get(
             "OLLAMA_BASE_URL", "http://localhost:11434"
         )).rstrip("/")
-        self.timeout = timeout
+        # Local 4B models on small GPUs are slow, and the first call also
+        # loads the model into VRAM. Default 10 minutes per chat call;
+        # override with OLLAMA_TIMEOUT (seconds).
+        self.timeout = timeout or float(os.environ.get("OLLAMA_TIMEOUT", "600"))
 
     def chat(self, messages: list[dict]) -> str:
         # Ollama is local: no proxy, direct connection to localhost.

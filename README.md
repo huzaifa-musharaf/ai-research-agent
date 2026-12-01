@@ -50,6 +50,13 @@ ollama serve   # in another terminal
 python -m agent.cli "What is the Model Context Protocol?" --auto
 ```
 
+On a small GPU (e.g. 4 GB VRAM) the first call loads the model into VRAM
+and each reply can take a few minutes — that is normal, not a hang. The
+Ollama timeout defaults to 600 seconds per chat call; change it with
+`OLLAMA_TIMEOUT` (seconds). The full live eval runs 10 questions, so give
+it time; it now prints progress per question and keeps going if one
+question fails.
+
 ### Option B — OpenAI-compatible API
 
 ```bash
